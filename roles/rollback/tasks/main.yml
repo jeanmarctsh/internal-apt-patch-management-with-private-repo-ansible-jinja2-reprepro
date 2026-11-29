@@ -1,72 +1,78 @@
 ---
 # tasks file for rollback
 
-- name: "check if {{file_name}} exists in {{path_source}}/{{local_work_path}}"
+- name : "check {{local_http_linux_filename}} in {{local_http_linux_directory_path}}"
   ansible.builtin.stat:
-    path: "{{path_source}}/{{local_work_path}}/{{file_name}}"
-  register: local_repo_file
+    path: "{{apt_path_directory}}/{{local_http_linux_directory_path}}/{{local_http_linux_filename}}"
+  register: linuxapt_filename
 
-- name: "save {{file_name}} as backup"
+- name: Print a debug message
+  ansible.builtin.debug:
+    msg: "{{ local_http_linux_filename }} exists in {{ apt_path_directory }}/{{ local_http_linux_directory_path }}"
+  when: linuxapt_filename.stat.exists
+
+- name: "follow up of {{local_http_linux_filename}} as local repository filename and continue or stop the process if {{local_http_linux_filename}} isn't available "
+  ansible.builtin.assert:
+    that:
+      - linuxapt_filename.stat.exists
+      - linuxapt_filename.stat.isreg
+      - linuxapt_filename.stat.size > 0
+      - linuxapt_filename.stat.readable
+    fail_msg: "file not available or missing"
+    success_msg: "file available"
+
+- name: Disable private APT repository 
+  ansible.builtin.command:
+    cmd: >-
+      mv
+      {{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename }}
+      {{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename }}.{{local_apt_backup_extension}}
+    creates: "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename }}.{{local_apt_backup_extension}}"
+
+
+- name: "GPG key management for saving"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{gpgkey_path_directory_name}}/{{gpg_file_name}}"
+  register: gpgkey
+
+- name: GPGKey follow up
+  ansible.builtin.assert:
+    that:
+
+      - gpgkey.stat.exists
+      - gpgkey.stat.isreg
+      - gpgkey.stat.size > 0
+    fail_msg: " GPG Key is missing, invalid or empty "
+    success_msg: " GPG key exists and is not empty "
+
+- name: GPGKey format  validation
+  ansible.builtin.command:
+    cmd: "gpg --show-keys {{apt_path_directory}}/{{gpgkey_path_directory_name}}/{{gpg_file_name}}"
+  changed_when: false
+
+
+- name: "checking of {{initial_backup_filename}} in {{apt_path_directory}}"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{initial_backup_filename}}"
+  register: backup
+
+
+- name: filename backup follow up
+  ansible.builtin.assert:
+    that:
+      - backup.stat.exists
+      - backup.stat.size > 0
+      - backup.stat.isreg
+    fail_msg: "initial backup not available, empty "
+    success_msg: "initial backup available, not empty "
+
+- name: Restore original APT sources.list
   ansible.builtin.copy:
-    src: "{{path_source}}/{{local_work_path}}/{{file_name}}"
-    dest: "{{path_source}}/{{local_work_path}}/{{file_name}}.{{rollback_backup}}"
+    src: "{{apt_path_directory}}/{{initial_backup_filename}}"
+    dest: "{{apt_path_directory}}/{{original_aptsource_filename}}"
     remote_src: true
-    owner: "{{ system_owner }}"
-    group: "{{ system_group }}"
-    mode: "{{mode_A}}"
-  when: local_repo_file.stat.exists
-  notify: update cache apt 
-  no_log: true
-
-- name: "Disable {{file_name}}"
-  ansible.builtin.file:
-    path: "{{path_source}}/{{local_work_path}}/{{file_name}}"
-    state: absent
-  when: local_repo_file.stat.exists
-
-
-- name: "check if {{gpg_file_name}} exists in {{path_source}}/{{key_destination}}"
-  ansible.builtin.stat:
-    path: "{{path_source}}/{{key_destination}}/{{gpg_file_name}}"
-  register: key_source
-
-- name: "save {{gpg_file_name}} as backup"
-  ansible.builtin.copy:
-    src: "{{path_source}}/{{key_destination}}/{{gpg_file_name}}"
-    dest: "{{path_source}}/{{key_destination}}/{{gpg_file_name}}.{{rollback_backup}}"
-    remote_src: true
-    owner: "{{ system_owner }}"
-    group: "{{ system_group }}"
-    mode: "{{mode_A}}"
-  when: key_source.stat.exists
-
-- name: "check if {{path_source_filename}} exists as initial source file "
-  ansible.builtin.stat:
-    path: "{{path_source}}/{{path_source_filename}}"
-  register: main_file
-
-- name: "check if there's any backup in {{path_source}} with {{rollback_backup}} as extension"
-  ansible.builtin.stat:
-    path: "{{path_source}}/{{path_source_filename}}.{{rollback_backup}}"
-  register: backup_file
-
-- name: "restore {{path_source_filename}} as main file if no present"
-  ansible.builtin.copy:
-    src: "{{path_source}}/{{path_source_filename}}.{{rollback_backup}}"
-    dest: "{{path_source}}/{{path_source_filename}}"
-    remote_src: true
-    owner: "{{ system_owner }}"
-    group: "{{ system_group }}"
-    mode: "{{mode_A}}"
-  when: 
-    - not main_file.stat.exists 
-    - backup_file.stat.exists 
-  notify: update cache apt 
-  no_log: true
-
-- name: "critical alert if {{path_source_filename}} and {{rollback_backup}} as format saved does'nt exist"
-  ansible.builtin.fail:
-    msg: if main file and saved file are not present
-  when:
-    - not main_file.stat.exists 
-    - not backup_file.stat.exists
+    owner: "{{system_owner}}"
+    group: "{{system_group}}"
+    mode: "{{permission_mode_policy}}"
+    backup: true
+  notify: update cache apt
