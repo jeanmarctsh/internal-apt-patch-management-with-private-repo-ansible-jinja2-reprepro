@@ -20,6 +20,46 @@
       - linuxapt_filename.stat.readable
     fail_msg: "file not available or missing"
     success_msg: "file available"
+  
+
+- name: "GPG key management for saving"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{gpgkey_path_directory_name}}/{{gpg_file_name}}"
+  register: gpgkey
+
+- name: Validate GPG key file availability
+  ansible.builtin.assert:
+    that:
+
+      - gpgkey.stat.exists
+      - gpgkey.stat.isreg
+      - gpgkey.stat.readable
+      - gpgkey.stat.size > 0
+    fail_msg: " GPG Key is missing, invalid or empty "
+    success_msg: " GPG key exists and is not empty "
+
+- name: "checking of {{initial_backup_filename}} in {{apt_path_directory}}"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{initial_backup_filename}}"
+  register: backup
+
+
+- name: Validate initial APT sources backup
+  ansible.builtin.assert:
+    that:
+      - backup.stat.exists
+      - backup.stat.size > 0
+      - backup.stat.isreg
+    fail_msg: "initial backup not available, empty "
+    success_msg: "initial backup available, not empty "
+
+- name: GPGkey format validation
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --show-keys
+      - "{{ apt_path_directory }}/{{ gpgkey_path_directory_name }}/{{ gpg_file_name }}"
+  changed_when: false
 
 - name: Disable private APT repository 
   ansible.builtin.command:
@@ -30,41 +70,6 @@
     creates: "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename }}.{{local_apt_backup_extension}}"
 
 
-- name: "GPG key management for saving"
-  ansible.builtin.stat:
-    path: "{{apt_path_directory}}/{{gpgkey_path_directory_name}}/{{gpg_file_name}}"
-  register: gpgkey
-
-- name: GPGKey follow up
-  ansible.builtin.assert:
-    that:
-
-      - gpgkey.stat.exists
-      - gpgkey.stat.isreg
-      - gpgkey.stat.size > 0
-    fail_msg: " GPG Key is missing, invalid or empty "
-    success_msg: " GPG key exists and is not empty "
-
-- name: GPGKey format  validation
-  ansible.builtin.command:
-    cmd: "gpg --show-keys {{apt_path_directory}}/{{gpgkey_path_directory_name}}/{{gpg_file_name}}"
-  changed_when: false
-
-
-- name: "checking of {{initial_backup_filename}} in {{apt_path_directory}}"
-  ansible.builtin.stat:
-    path: "{{apt_path_directory}}/{{initial_backup_filename}}"
-  register: backup
-
-
-- name: filename backup follow up
-  ansible.builtin.assert:
-    that:
-      - backup.stat.exists
-      - backup.stat.size > 0
-      - backup.stat.isreg
-    fail_msg: "initial backup not available, empty "
-    success_msg: "initial backup available, not empty "
 
 - name: Restore original APT sources.list
   ansible.builtin.copy:
@@ -76,3 +81,38 @@
     mode: "{{permission_mode_policy}}"
     backup: true
   notify: update cache apt
+
+- name: Execute pending handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify restored APT sources.list
+  ansible.builtin.stat:
+    path: "{{ apt_path_directory }}/{{ original_aptsource_filename }}"
+  register: restored_sources
+
+- name: Validate restored APT sources.list
+  ansible.builtin.assert:
+    that:
+      - restored_sources.stat.exists
+      - restored_sources.stat.isreg
+      - restored_sources.stat.size > 0
+      - restored_sources.stat.readable
+    fail_msg: "APT sources.list restoration failed."
+    success_msg: "APT sources.list successfully restored."
+
+- name: Verify private APT repository status
+  ansible.builtin.stat:
+    path: "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename }}"
+  register: private_repository
+
+- name: Validate private APT repository status
+  ansible.builtin.assert:
+    that:
+      - not private_repository.stat.exists
+    fail_msg: "Private APT repository is still active."
+    success_msg: "Private APT repository successfully disabled."
+
+- name: Verify APT functionality
+  ansible.builtin.command:
+    cmd: apt-get check
+  changed_when: false
