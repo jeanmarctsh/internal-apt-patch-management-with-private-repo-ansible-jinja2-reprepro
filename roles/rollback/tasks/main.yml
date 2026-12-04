@@ -6,6 +6,11 @@
     path: "{{apt_path_directory}}/{{local_http_linux_directory_path}}/{{local_http_linux_filename}}"
   register: linuxapt_filename
 
+- name: Check disabled repository
+  ansible.builtin.stat:
+    path: "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename }}.{{ local_apt_backup_extension }}"
+  register: disabled_repository
+
 - name: Print a debug message
   ansible.builtin.debug:
     msg: "{{ local_http_linux_filename }} exists in {{ apt_path_directory }}/{{ local_http_linux_directory_path }}"
@@ -14,10 +19,8 @@
 - name: "follow up of {{local_http_linux_filename}} as local repository filename and continue or stop the process if {{local_http_linux_filename}} isn't available "
   ansible.builtin.assert:
     that:
-      - linuxapt_filename.stat.exists
-      - linuxapt_filename.stat.isreg
-      - linuxapt_filename.stat.size > 0
-      - linuxapt_filename.stat.readable
+      - linuxapt_filename.stat.exists or disabled_repository.stat.exists
+      - (linuxapt_filename.stat.exists and linuxapt_filename.stat.isreg and linuxapt_filename.stat.size > 0 and linuxapt_filename.stat.readable) or (disabled_repository.stat.exists and disabled_repository.stat.isreg and disabled_repository.stat.size > 0 and disabled_repository.stat.readable)
     fail_msg: "file not available or missing"
     success_msg: "file available"
   
@@ -99,6 +102,7 @@
       - restored_sources.stat.readable
     fail_msg: "APT sources.list restoration failed."
     success_msg: "APT sources.list successfully restored."
+  when: not ansible_check_mode
 
 - name: Verify private APT repository status
   ansible.builtin.stat:
@@ -111,6 +115,7 @@
       - not private_repository.stat.exists
     fail_msg: "Private APT repository is still active."
     success_msg: "Private APT repository successfully disabled."
+  when: not ansible_check_mode
 
 - name: Verify APT functionality
   ansible.builtin.command:
