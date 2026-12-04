@@ -1,0 +1,24 @@
+Identity added: /runner/artifacts/156/ssh_key_data (Key for ansible)
+[WARNING]: log file at /runner/project/logs/ansible.log is not writeable and we cannot create it, aborting
+
+PLAY [execute tasks on autoflows customer] *************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workers1]
+
+TASK [rollback : check autoflow.list in sources.list.d] ************************
+ok: [workers1]
+
+TASK [rollback : Print a debug message] ****************************************
+skipping: [workers1]
+
+TASK [rollback : follow up of autoflow.list as local repository filename and continue or stop the process if autoflow.list isn't available] ***
+fatal: [workers1]: FAILED! => {
+    "assertion": "linuxapt_filename.stat.exists",
+    "changed": false,
+    "evaluated_to": false,
+    "msg": "file not available or missing"
+}
+
+PLAY RECAP *********************************************************************
+workers1                   : ok=2    changed=0    unreachable=0    failed=1    skipped=1    rescued=0    ignored=0   

@@ -1,0 +1,77 @@
+Identity added: /runner/artifacts/148/ssh_key_data (Key for ansible)
+[WARNING]: log file at /runner/project/logs/ansible.log is not writeable and we cannot create it, aborting
+
+PLAY [execute tasks on autoflows customer] *************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workers1]
+
+TASK [rollback : check autoflow.list in sources.list.d] ************************
+ok: [workers1]
+
+TASK [rollback : Print a debug message] ****************************************
+ok: [workers1] => {
+    "msg": "autoflow.list exists in /etc/apt/sources.list.d"
+}
+
+TASK [rollback : follow up of autoflow.list as local repository filename and continue or stop the process if autoflow.list isn't available] ***
+ok: [workers1] => {
+    "changed": false,
+    "msg": "file available"
+}
+
+TASK [rollback : GPG key checking] *********************************************
+ok: [workers1]
+
+TASK [rollback : Validate GPG key file availability] ***************************
+ok: [workers1] => {
+    "changed": false,
+    "msg": " GPG key exists and is not empty "
+}
+
+TASK [rollback : checking of sources.list.old in /etc/apt] *********************
+ok: [workers1]
+
+TASK [rollback : Validate initial APT sources backup] **************************
+ok: [workers1] => {
+    "changed": false,
+    "msg": "initial backup available, not empty "
+}
+
+TASK [rollback : GPGkey format validation] *************************************
+ok: [workers1]
+
+TASK [rollback : Disable private APT repository] *******************************
+changed: [workers1]
+
+TASK [rollback : Restore original APT sources.list] ****************************
+changed: [workers1]
+
+TASK [rollback : Execute pending handlers] *************************************
+
+RUNNING HANDLER [rollback : update cache apt] **********************************
+changed: [workers1]
+
+TASK [rollback : Verify restored APT sources.list] *****************************
+ok: [workers1]
+
+TASK [rollback : Validate restored APT sources.list] ***************************
+ok: [workers1] => {
+    "changed": false,
+    "msg": "APT sources.list successfully restored."
+}
+
+TASK [rollback : Verify private APT repository status] *************************
+ok: [workers1]
+
+TASK [rollback : Validate private APT repository status] ***********************
+ok: [workers1] => {
+    "changed": false,
+    "msg": "Private APT repository successfully disabled."
+}
+
+TASK [rollback : Verify APT functionality] *************************************
+fatal: [workers1]: FAILED! => {"changed": true, "changed_when_result": "The conditional check 'falseg' failed. The error was: error while evaluating conditional (falseg): 'falseg' is undefined. 'falseg' is undefined", "cmd": ["apt-get", "check"], "delta": "0:00:00.533756", "end": "2026-12-04 17:14:49.951149", "msg": "", "rc": 0, "start": "2026-12-04 17:14:49.417393", "stderr": "", "stderr_lines": [], "stdout": "Lecture des listes de paquets…\\nConstruction de l'arbre des dépendances…\\nLecture des informations d'état…", "stdout_lines": ["Lecture des listes de paquets…", "Construction de l'arbre des dépendances…", "Lecture des informations d'état…"]}
+
+PLAY RECAP *********************************************************************
+workers1                   : ok=16   changed=3    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
