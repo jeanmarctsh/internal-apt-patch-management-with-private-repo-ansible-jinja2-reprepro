@@ -242,7 +242,7 @@ This integration allows centralized user authentication and access management.
 ## 11. Project Status
 
 - **Operational:** Private APT Repository, Ansible Roles, AWX, Gitea and Active Directory / LDAP Integration.
-- **Under Review:** Ansible Rollback Role.
+- **In Final Testing (99%)**: Ansible Rollback Role. Core functionality is implemented, with final validation and minor refinements in progress.
 - **Planned:** Prometheus and Grafana Monitoring.
 
 
@@ -255,7 +255,7 @@ This integration allows centralized user authentication and access management.
 
 This project remains open to future improvements, including:
 
-- Rollback role refinement.
+- Final validation and refinement of the Ansible Rollback Role.
 - Prometheus and Grafana monitoring integration.
 - Extension of Ansible automation to additional Linux administration tasks.
 - Further improvements to SSH access controls and credential management.
