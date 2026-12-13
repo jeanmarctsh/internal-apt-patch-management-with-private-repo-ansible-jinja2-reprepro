@@ -104,7 +104,7 @@ Les machines clientes utilisent exclusivement le dépôt APT interne comme sourc
 
 ```mermaid
 flowchart TD
-    A["Orchestrateur Ansible"] --> B{"État de configuration de la VM"}
+    A["Orchestrateur Ansible/AWX"] --> B{"État de configuration de la VM"}
 
     B -->|Nouvelle VM| C["Nouvelle VM"]
     B -->|Configuration APT restaurée| D["VM existante après restauration"]

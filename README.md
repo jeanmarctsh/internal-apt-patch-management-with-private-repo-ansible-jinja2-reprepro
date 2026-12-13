@@ -96,7 +96,7 @@ The following workflow illustrates how Ansible manages the private APT repositor
 
 ```mermaid
 flowchart TD
-    A["Ansible Orchestrator"] --> B{"Initial VM state"}
+    A["Ansible/AWX Orchestrator"] --> B{"Initial VM state"}
 
     B -->|New VM| C["New VM"]
     B -->|APT configuration restored| D["Existing VM after rollback"]
