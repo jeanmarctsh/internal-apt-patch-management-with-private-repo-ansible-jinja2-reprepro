@@ -29,6 +29,8 @@ Mise en place d'une infrastructure centralisée de gestion des paquets Linux et 
 
 Les machines clientes Linux récupèrent les paquets et leurs dépendances depuis un dépôt APT interne, configuré comme source de paquets autorisée.
 
+Cette architecture permet de centraliser la distribution des paquets et de limiter les téléchargements externes aux opérations effectuées par le serveur hébergeant le dépôt. Les clients accèdent ainsi aux paquets via le réseau local, réduisant la dépendance à la bande passante Internet et la latence liée aux téléchargements externes.
+
 L'infrastructure est segmentée en deux environnements :
 
 - **Staging :** environnement de préproduction destiné aux opérations de validation.
@@ -102,7 +104,8 @@ Les machines clientes utilisent exclusivement le dépôt APT interne comme sourc
 
 | Domaine | Fonctionnalités |
 |---|---|
-| Gestion des paquets | Dépôt APT privé, distribution des paquets et résolution des dépendances |
+| Gestion des paquets | Dépôt APT privé (Reprepro), distribution centralisée, gestion des dépendances et installation via le réseau local |
+| Optimisation réseau | Réduction des téléchargements externes côté clients, transfert des paquets via le réseau local et limitation de la consommation de bande passante Internet |
 | Sécurité | Vérification d'intégrité SHA256, Ansible Vault et durcissement SSH |
 | Administration Linux | Gestion des comptes utilisateurs, installation des paquets, sauvegarde et restauration des configurations |
 | Automatisation | Playbooks Ansible et rôles réutilisables |
