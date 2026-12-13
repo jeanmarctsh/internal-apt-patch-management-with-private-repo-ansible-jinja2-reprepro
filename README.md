@@ -24,6 +24,8 @@ This project implements a centralized Linux package management and infrastructur
 
 Linux clients retrieve approved packages and dependencies from a private APT repository instead of accessing external repositories directly.
 
+This architecture centralizes package distribution and limits external downloads to the repository server. Client machines retrieve packages over the local network, reducing Internet bandwidth consumption and dependency on external repository availability while minimizing download latency.
+
 The infrastructure is organized into two environments: **Staging** and **Production**.
 
 The lab also integrates AWX, Gitea and Windows Server Active Directory to centralize automation, source code management, authentication and access control.
@@ -92,7 +94,8 @@ The lab also integrates AWX, Gitea and Windows Server Active Directory to centra
 
 | Area | Features |
 |---|---|
-| APT Management | Private repository, package distribution, dependency management |
+| Package Management | Private APT repository (Reprepro), centralized package distribution, dependency management and local network-based installation |
+| Network Optimization | Reduced external downloads from client machines, local network package delivery and lower Internet bandwidth consumption |
 | Security | SHA256 verification, Ansible Vault, SSH hardening |
 | Linux Administration | Dedicated user management, package installation, configuration backup and restoration |
 | Automation | Ansible playbooks and reusable roles |
@@ -119,6 +122,8 @@ The lab also integrates AWX, Gitea and Windows Server Active Directory to centra
 
 ```bash
 autoflow/
+├── Dat/
+├── Error_management
 ├── helper/
 ├── Images/
 ├── inventories/
@@ -137,6 +142,7 @@ autoflow/
 ├── Videos/
 ├── .gitignore
 ├── ansible.cfg
+├── README.fr.md
 └── README.md
 ```
 
