@@ -100,6 +100,28 @@ L'environnement intègre également AWX, Gitea et Windows Server Active Director
 
 Les machines clientes utilisent exclusivement le dépôt APT interne comme source de paquets autorisée. La récupération des paquets depuis les dépôts externes est effectuée au niveau du serveur hébergeant le dépôt privé.
 
+### Cycle de vie de la configuration du dépôt APT privé
+
+```mermaid
+flowchart TD
+    A["Orchestrateur Ansible"] --> B{"État de configuration de la VM"}
+
+    B -->|Nouvelle VM| C["Nouvelle VM"]
+    B -->|Configuration APT restaurée| D["VM existante après restauration"]
+
+    C --> E["Configuration APT initiale"]
+    D --> F["Vérifier la configuration APT restaurée"]
+
+    E --> G["Rôle dédié du dépôt APT privé sur une nouvelle VM"]
+    F --> H["Rôle dédié sur une VM où un un rollback a été exécuté initialement"]
+
+    G --> I["Valider la configuration du dépôt"]
+    H --> I
+
+    I --> J["Actualiser le cache APT"]
+    J --> K["Dépôt APT privé opérationnel"]
+```
+
 ## 4. Fonctionnalités implémentées
 
 | Domaine | Fonctionnalités |
@@ -140,15 +162,19 @@ autoflow/
 │   ├── group_vars/
 │   ├── prod/
 │   └── stage/
+├── monitoring/
 ├── logs/
 ├── playbooks/
-│   └── autoflow_manage.yml
+|   ├── autoflow_manage.yml
+|   ├── restore-apt-sources.yml
+│   └── sources.list
 ├── roles/
 │   ├── bootstrap_user/
 │   ├── packages/
 │   ├── machine-local-apt/
 │   ├── rollback/
-│   └── ssh_hardening/
+|   ├── ssh_hardening/
+│   └── enable-apt-repository/
 ├── Videos/
 ├── .gitignore
 ├── ansible.cfg

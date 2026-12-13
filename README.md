@@ -90,6 +90,31 @@ The lab also integrates AWX, Gitea and Windows Server Active Directory to centra
 
 **Package management policy:** Linux clients use the internal repository as their authorized package source. External package retrieval is handled by the repository server.
 
+### Private APT Repository Configuration Lifecycle
+
+The following workflow illustrates how Ansible manages the private APT repository configuration on Linux clients, covering both new VM provisioning and repository reconfiguration after rollback.
+
+```mermaid
+flowchart TD
+    A["Ansible Orchestrator"] --> B{"Initial VM state"}
+
+    B -->|New VM| C["New VM"]
+    B -->|APT configuration restored| D["Existing VM after rollback"]
+
+    C --> E["Initial APT configuration"]
+    D --> F["Verify restored APT configuration"]
+
+    E --> G["Private APT Repository Role"]
+    F --> H["Re-enable Private APT Repository Role"]
+
+    G --> I["Validate repository configuration"]
+    H --> I
+
+    I --> J["Update APT cache"]
+    J --> K["Private APT Repository operational"]
+
+```
+
 ## 4. Implemented Features
 
 | Area | Features |
@@ -130,15 +155,19 @@ autoflow/
 │   ├── group_vars/
 │   ├── prod/
 │   └── stage/
+├── monitoring/
 ├── logs/
 ├── playbooks/
-│   └── autoflow_manage.yml
+|   ├── autoflow_manage.yml
+|   ├── restore-apt-sources.yml
+│   └── sources.list.jammy
 ├── roles/
 │   ├── bootstrap_user/
 │   ├── packages/
 │   ├── machine-local-apt/
 │   ├── rollback/
-│   └── ssh_hardening/
+|   ├── ssh_hardening/
+│   └── enable-apt-repository/
 ├── Videos/
 ├── .gitignore
 ├── ansible.cfg
