@@ -1,0 +1,125 @@
+---
+
+# tasks file for rollback
+
+# Checking with stat ansible module
+
+- name: "checking of {{original_aptsource_filename}} as ubuntu official repository in {{apt_path_directory}}"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{original_aptsource_filename}}"
+  register: ubuntu_official
+
+- name: "GPG key management for saving"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{gpgkey_path_directory_name}}/{{gpg_key_name}}"
+  register: gpgkey
+
+- name: "checking of {{local_http_linux_filename}}.{{local_apt_backup_extension}}"
+  ansible.builtin.stat:
+    path: "{{apt_path_directory}}/{{local_http_linux_directory_path}}/{{local_http_linux_filename}}.{{local_apt_backup_extension}}"
+  register: local_repository_file_backup
+
+
+# rules with assert ansible module
+
+- name: "Validate {{original_aptsource_filename}} file"
+  ansible.builtin.assert:
+    that:
+      - ubuntu_official.stat.exists
+      - ubuntu_official.stat.isreg
+      - ubuntu_official.stat.size > 500
+      - ubuntu_official.stat.readable
+    fail_msg: " {{original_aptsource_filename}} not available or missing"
+    success_msg: " {{original_aptsource_filename}} file available"
+
+- name: Validate GPG key file availability
+  ansible.builtin.assert:
+    that:
+
+      - gpgkey.stat.exists
+      - gpgkey.stat.isreg
+      - gpgkey.stat.readable
+      - gpgkey.stat.size > 0
+    fail_msg: " GPG Key is missing, invalid or empty "
+    success_msg: " GPG key exists and is not empty "
+
+- name: "Validate {{local_http_linux_filename}}.{{local_apt_backup_extension}} file"
+  ansible.builtin.assert:
+    that:
+      - local_repository_file_backup.stat.exists
+      - local_repository_file_backup.stat.isreg
+      - local_repository_file_backup.stat.size > 0
+      - local_repository_file_backup.stat.readable
+    fail_msg: " {{local_http_linux_filename}}.{{local_apt_backup_extension}} not available or missing "
+    success_msg: " {{local_http_linux_filename}}.{{local_apt_backup_extension}} available"
+
+# Execution
+
+- name: GPGkey format validation
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --show-keys
+      - "{{ apt_path_directory }}/{{ gpgkey_path_directory_name }}/{{ gpg_key_name }}"
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: "Enable private APT repository"
+  ansible.builtin.command:
+      argv:
+        - mv
+        - "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename}}.{{local_apt_backup_extension}}"
+        - "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename}}"
+      creates: "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename}}"
+
+  when:
+    - not ansible_check_mode
+    - local_repository_file_backup.stat.exists
+
+- name: Validate private APT repository accessibility
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
+  when: not ansible_check_mode
+
+
+# checking after execution
+
+- name: "checking of {{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename}} "
+  ansible.builtin.stat:
+    path: "{{ apt_path_directory }}/{{ local_http_linux_directory_path }}/{{ local_http_linux_filename}}"
+  register: enable_local_apt
+  when: not ansible_check_mode
+
+
+# rule after execution
+
+- name: "validate {{ local_http_linux_directory_path }}/{{ local_http_linux_filename}}"
+  ansible.builtin.assert:
+    that:
+      - enable_local_apt.stat.exists
+      - enable_local_apt.stat.isreg
+      - enable_local_apt.stat.size > 2
+      - enable_local_apt.stat.readable
+    fail_msg: "{{local_http_linux_filename}} empty or missing and private APT not active "
+    success_msg: "{{local_http_linux_filename}} available and private APT active"
+  when: not ansible_check_mode
+
+
+- name: "Delete {{ original_aptsource_filename }}"
+  ansible.builtin.file:
+    path: "{{ apt_path_directory }}/{{ original_aptsource_filename }}"
+    state: absent
+  notify: update cache apt
+
+- name: "Execute pending handlers"
+  ansible.builtin.meta: flush_handlers
+# Operation
+
+- name: Verify APT functionality
+  ansible.builtin.command:
+    argv:
+      - apt-get
+      - check
+  changed_when: false
+  when: not ansible_check_mode

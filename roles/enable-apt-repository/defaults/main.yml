@@ -1,0 +1,14 @@
+---
+# defaults file for rollback
+
+
+local_http_linux_filename: "autoflow.list"
+local_apt_backup_extension: "disabled"
+apt_path_directory: "/etc/apt"
+original_aptsource_filename: "sources.list"
+gpgkey_path_directory_name: "keyrings"
+local_http_linux_directory_path: "sources.list.d"
+gpg_key_name: "auto.gpg"
+system_owner: "root"
+system_group: "{{system_owner}}"
+permission_mode_policy: "0644"
