@@ -16,3 +16,5 @@
       tags: apt
     - role: rollback
       tags: backup
+    - role: enable-apt-repository
+      tags: apt_enable
