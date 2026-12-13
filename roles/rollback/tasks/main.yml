@@ -16,7 +16,7 @@
     msg: "{{ local_http_linux_filename }} exists in {{ apt_path_directory }}/{{ local_http_linux_directory_path }}"
   when: linuxapt_filename.stat.exists
 
-- name: "follow up of {{local_http_linux_filename}} as local repository filename and continue or stop the process if {{local_http_linux_filename}} isn't available "
+- name: Validate private APT repository availability
   ansible.builtin.assert:
     that:
       - linuxapt_filename.stat.exists or disabled_repository.stat.exists
