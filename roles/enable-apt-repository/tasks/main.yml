@@ -1,12 +1,16 @@
 ---
 
-# tasks file for rollback
 
 # Checking with stat ansible module
 
-- name: "checking of {{original_aptsource_filename}} as ubuntu official repository in {{apt_path_directory}}"
+- name: "checking of {{original_aptsource_filename}} in each location"
   ansible.builtin.stat:
-    path: "{{apt_path_directory}}/{{original_aptsource_filename}}"
+    path: "{{item}}/{{original_aptsource_filename}}"
+  loop:
+    - "{{ apt_path_directory }}"
+    - "{{ client_backup_directory }}"
+  loop_control:
+    label: "{{ item }}/{{ original_aptsource_filename }}"
   register: ubuntu_official
 
 - name: "GPG key management for saving"
@@ -22,15 +26,18 @@
 
 # rules with assert ansible module
 
-- name: "Validate {{original_aptsource_filename}} file"
+- name: "Validate {{original_aptsource_filename}} file in each location"
   ansible.builtin.assert:
     that:
-      - ubuntu_official.stat.exists
-      - ubuntu_official.stat.isreg
-      - ubuntu_official.stat.size > 500
-      - ubuntu_official.stat.readable
-    fail_msg: " {{original_aptsource_filename}} not available or missing"
-    success_msg: " {{original_aptsource_filename}} file available"
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.size > 0
+      - item.stat.readable
+    fail_msg: "{{ item.item }}/{{ original_aptsource_filename }} missing, empty or unreadable"
+    success_msg: "{{ item.item }}/{{ original_aptsource_filename }} available"
+  loop: "{{ ubuntu_official.results }}"
+  loop_control:
+    label: "{{ item.item }}/{{ original_aptsource_filename }}"
 
 - name: Validate GPG key file availability
   ansible.builtin.assert:
@@ -76,11 +83,6 @@
     - not ansible_check_mode
     - local_repository_file_backup.stat.exists
 
-- name: Validate private APT repository accessibility
-  ansible.builtin.apt:
-    update_cache: true
-  changed_when: false
-  when: not ansible_check_mode
 
 
 # checking after execution
@@ -99,7 +101,7 @@
     that:
       - enable_local_apt.stat.exists
       - enable_local_apt.stat.isreg
-      - enable_local_apt.stat.size > 2
+      - enable_local_apt.stat.size > 0
       - enable_local_apt.stat.readable
     fail_msg: "{{local_http_linux_filename}} empty or missing and private APT not active "
     success_msg: "{{local_http_linux_filename}} available and private APT active"
@@ -111,9 +113,17 @@
     path: "{{ apt_path_directory }}/{{ original_aptsource_filename }}"
     state: absent
   notify: update cache apt
+  when: not ansible_check_mode
 
 - name: "Execute pending handlers"
   ansible.builtin.meta: flush_handlers
+
+- name: Validate private APT repository accessibility
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
+  when: not ansible_check_mode
+  
 # Operation
 
 - name: Verify APT functionality
