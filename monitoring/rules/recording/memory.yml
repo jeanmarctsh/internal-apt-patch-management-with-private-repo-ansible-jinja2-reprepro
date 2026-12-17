@@ -1,0 +1,56 @@
+# Manage local infrastructure memory
+#-----#
+
+# References:
+# Prometheus Recording Rules:
+# https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/
+
+groups:
+  - name: memory.recording
+    interval: 30s
+    rules:
+      # Available memory ratio (0 to 1)
+      - record: instance:node_memory_available:ratio
+        expr: |
+          node_memory_MemAvailable_bytes
+          /
+          node_memory_MemTotal_bytes
+
+      # Swap utilization ratio (0 to 1; 0 if swap is disabled)
+      - record: instance:node_memory_swap_used:ratio
+        expr: |
+          (
+            (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes)
+            /
+            clamp_min(node_memory_SwapTotal_bytes, 1)
+          ) * (node_memory_SwapTotal_bytes > bool 0)
+
+      # Memory pressure - PSI Some (ratio over 5 minutes)
+      - record: instance:node_memory_pressure_some:ratio_rate5m
+        expr: |
+          rate(node_pressure_memory_waiting_seconds_total[5m])
+
+      # Memory pressure - PSI Full (ratio over 5 minutes)
+      - record: instance:node_memory_pressure_full:ratio_rate5m
+        expr: |
+          rate(node_pressure_memory_stalled_seconds_total[5m])
+
+      # Swap Out activity (pages per second)
+      - record: instance:node_memory_swapout:pages_rate5m
+        expr: |
+          rate(node_vmstat_pswpout[5m])
+
+      # Swap In activity (pages per second)
+      - record: instance:node_memory_swapin:pages_rate5m
+        expr: |
+          rate(node_vmstat_pswpin[5m])
+
+      # Major page faults (faults per second)
+      - record: instance:node_memory_majfault:rate5m
+        expr: |
+          rate(node_vmstat_pgmajfault[5m])
+
+      # OOM kills (estimated count over 10 minutes)
+      - record: instance:node_memory_oom_kills:increase10m
+        expr: |
+          increase(node_vmstat_oom_kill[10m])
