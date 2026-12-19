@@ -13,7 +13,7 @@ services:
       - prometheus-data:/prometheus
     
     command: 
-      - "--config.file=/etc/prometheus/prometheus.yml" ## telling prom where is the file conf location
+      - "--config.file=/etc/prometheus/prometheus.yml" 
       - "--storage.tsdb.retention.time=15d"
       - "--storage.tsdb.retention.size=5GB"
       - "--web.enable-lifecycle"
